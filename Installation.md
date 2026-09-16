@@ -1,26 +1,37 @@
 # Installation
 
-Batey is a single Rust binary with the production Angular frontend embedded in it. Choose the deployment that fits the machine where your ACP agents and project directories live.
+Batey is a Rust binary.
+The binary embeds the production Angular frontend.
+Choose a deployment that keeps Batey close to the Agent Client Protocol (ACP) agents and the
+project directories used by those agents.
 
-## Before you expose Batey
+## Before remote access
 
-Batey binds to `127.0.0.1` by default. It does not provide a user account or login screen in the normal CLI deployment. Before making Batey reachable from another machine, put it behind an authenticated HTTPS reverse proxy and keep the Batey listener private to that proxy or to a trusted network.
+By default, Batey listens on `127.0.0.1`.
+The normal CLI deployment does not provide a user account or login screen.
+Before you allow remote access, place Batey behind an authenticated HTTPS reverse proxy.
+Keep the Batey listener private to that proxy or to a trusted network.
 
-Binding to `0.0.0.0` or publishing a container port is not authentication. `--public-origin` tells Batey the external browser origin; it does not add access control. See [Configuration](Configuration.md#server-and-project-roots) for the networking settings.
+Binding to `0.0.0.0` or publishing a container port does not provide authentication.
+`--public-origin` tells Batey the external browser origin.
+The setting does not provide access control.
+See [Configuration](Configuration.md#server-and-project-roots) for networking settings.
 
 ## Docker and Compose
 
-### Planned GHCR image
+### Planned GitHub Container Registry image
 
-The expected published image name is:
+The expected GitHub Container Registry (GHCR) image name is:
 
-```text
+```plaintext
 ghcr.io/juandelpueblo/batey:latest
 ```
 
-This is a temporary placeholder. The image is planned and may not exist yet, so pulling it can fail until GHCR publishing is enabled.
+This image is a temporary placeholder.
+GHCR publication is planned, and the image may not exist yet.
+A pull can fail until GHCR publication is enabled.
 
-Once it is published, the intended `docker run` shape is:
+After publishing, use this `docker run` pattern:
 
 ```sh
 docker run --rm \
@@ -30,7 +41,7 @@ docker run --rm \
   ghcr.io/juandelpueblo/batey:latest
 ```
 
-The intended Compose shape is:
+Use this Compose pattern:
 
 ```yaml
 services:
@@ -46,65 +57,103 @@ volumes:
   batey-data:
 ```
 
-`/data` holds Batey’s persistent database, state, configuration, Registry cache, installed agents, and agent authentication home. Keep it on a named volume or a persistent host directory. `/projects` must contain the directories you want to add as Batey projects.
+Keep the `/data` volume persistent.
+The `/data` volume stores the database, state, configuration, Registry cache, installed agents,
+and agent authentication home.
+Mount project directories at `/projects`.
 
-The image runs as the unprivileged user with UID `65534`. A host bind mount for `/data` or `/projects` must be writable and searchable by that user. A named data volume gets the image’s prepared ownership automatically.
+The image runs as the unprivileged user with UID `65534`.
+Make bind-mounted `/data` and `/projects` writable and searchable by that user.
+A named data volume receives the ownership prepared in the image.
 
-### Test the local OCI image with Compose
+### Run the local OCI image with Compose
 
-The checked-in `compose.yml` uses a locally built image named `batey:local`; it does not pull the planned GHCR image. From the Batey repository root, run:
+The checked-in `compose.yml` uses the local image `batey:local`.
+The local Compose setup does not pull the planned GHCR image.
+Run these commands from the Batey repository root:
 
 ```sh
 nix/load-local-image.sh
 docker compose up -d
 ```
 
-`nix/load-local-image.sh` builds `.#batey-oci`, loads the versioned image into Docker or Podman, tags it as `batey:local`, creates `.batey-docker/data` and `.batey-docker/projects`, and writes the numeric `BATEY_UID` and `BATEY_GID` needed by `compose.yml` to the ignored root `.env` file. `compose.yml` uses those values for the container user so bind-mounted project files are owned by the host user. Docker is selected when both Docker and Podman are installed.
+The helper builds `.#batey-oci`, loads the image into Docker or Podman, and tags it as
+`batey:local`.
+The helper creates `.batey-docker/data` and `.batey-docker/projects`.
+The helper writes the numeric `BATEY_UID` and `BATEY_GID` values that `compose.yml` uses for
+the container user.
+The helper selects Docker when Docker is installed.
+The helper uses Podman when Docker is not installed.
 
-Open `http://localhost:8765` after the container starts. Inspect or stop it with:
+Open `http://localhost:8765` after the container starts.
+Inspect or stop the service with:
 
 ```sh
 docker compose logs -f
 docker compose down
 ```
 
-To use a host project directory instead of the disposable default, set the Compose interpolation variable before starting the service:
+To mount a different host project directory, set the Compose interpolation variable:
 
 ```sh
 BATEY_PROJECT_ROOT="$PWD/my-projects" docker compose up -d
 ```
 
-Here `BATEY_PROJECT_ROOT` is a Compose variable that selects the host side of the `/projects` mount. It is not Batey’s `BATEY_PROJECT_ROOTS` application setting. Podman users can use `podman compose` when their installation provides Compose compatibility.
+`BATEY_PROJECT_ROOT` selects the host side of the `/projects` mount.
+`BATEY_PROJECT_ROOT` is not the Batey application setting `BATEY_PROJECT_ROOTS`.
+Podman users can use `podman compose` when the installation provides Compose compatibility.
 
-The local Compose workflow stores all Batey state under `.batey-docker/data` and does not use the host XDG directories. Removing `.batey-docker` resets this disposable instance.
+The local Compose workflow stores Batey state under `.batey-docker/data`.
+The local Compose workflow does not use host XDG directories.
+Removing `.batey-docker` starts a new local instance.
 
 ### Container runtime requirements
 
-The Nix-built image includes the generic runtime surface Batey needs for common deployments: `bash`, `coreutils`, `git`, `openssh`, `direnv`, Node.js, `uv`, and CA certificates. It also includes foreign-ELF compatibility for ordinary Linux binaries installed from ACP Registry distributions. The image does not include the Nix CLI, so a project `.envrc` that uses `use flake` needs Nix supplied separately or a different deployment.
+The Nix-built image includes the generic runtime that common deployments need:
+`bash`, `coreutils`, `git`, `openssh`, `direnv`, Node.js, `uv`, and CA certificates.
+The image also includes foreign ELF compatibility for ordinary Linux binaries from ACP Registry
+distributions.
 
-It does not include project-specific compiler toolchains or arbitrary ACP agents. An agent command must be in the image, on its `PATH`, or supplied by a mounted environment. Registry `npx` agents need Node.js and Registry `uvx` agents need `uv`; add or provide anything else the agent itself requires. A project’s toolchain should normally come from its own project environment.
+The image does not include the Nix CLI.
+A project `.envrc` that uses `use flake` requires Nix in the container or a different
+deployment.
 
-The image starts Batey with these defaults:
+The image does not include project-specific compiler toolchains or arbitrary ACP agents.
+Put an agent command in the image, on its `PATH`, or in a mounted environment.
+Registry `npx` agents need Node.js.
+Registry `uvx` agents need `uv`.
+Provide any other runtime that an agent requires.
+Keep project toolchains in the project environment when possible.
 
-- bind address `0.0.0.0` inside the container;
-- port `8765`;
-- data directory `/data`;
-- state directory `/data/state`;
-- configuration directory `/data/config`;
-- project root `/projects`;
-- `HOME=/data`.
+The image starts Batey with these settings:
 
-Agent authentication happens inside the container. Keep `/data` persistent or authentication and agent configuration may disappear when the container is replaced. Some providers need headless authentication: matching Codex authentication probes use `NO_BROWSER=1`, and matching GitHub Copilot authentication uses `CI=true`. OpenCode can use its terminal method for `opencode auth login`. Antigravity can use `GEMINI_API_KEY`; its interactive browser flow may require forwarding the callback to the machine running the browser.
+- Batey listens on `0.0.0.0` inside the container.
+- Batey uses port `8765`.
+- Batey stores data in `/data`.
+- Batey stores state in `/data/state`.
+- Batey stores configuration in `/data/config`.
+- Batey uses `/projects` as the project root.
+- Batey sets `HOME=/data`.
+
+Run agent authentication inside the container.
+Keep `/data` persistent so authentication and agent configuration survive container replacement.
+Some providers need headless authentication.
+Matching Codex authentication probes use `NO_BROWSER=1`.
+Matching GitHub Copilot authentication uses `CI=true`.
+OpenCode can use its terminal method with `opencode auth login`.
+Antigravity can use `GEMINI_API_KEY`.
+The Antigravity interactive browser flow might require callback forwarding to the browser machine.
 
 ## Nix package
 
-The flake exposes the canonical package as `batey` and as the default package. A project root is required:
+The flake exposes `batey` as the canonical package and as the default package.
+The command requires at least one project root:
 
 ```sh
 nix run github:JuanDelPueblo/batey -- --project-root /srv/projects
 ```
 
-From a local checkout, use:
+From a local checkout, run:
 
 ```sh
 nix run . -- --project-root /srv/projects
@@ -117,11 +166,14 @@ nix build github:JuanDelPueblo/batey#batey
 ./result/bin/batey --project-root /srv/projects
 ```
 
-The local equivalent is `nix build .#batey`. The build embeds the production frontend in the binary. Persist the data and state paths described in [Configuration](Configuration.md#paths-and-persistence), or set them explicitly with the corresponding flags or environment variables.
+The local build command is `nix build .#batey`.
+The build embeds the production frontend in the binary.
+Keep the data and state paths persistent.
 
 ## NixOS service
 
-Batey provides a first-class module through `batey.nixosModules.default`. A minimal flake configuration is:
+Batey provides a NixOS module at `batey.nixosModules.default`.
+Create a flake with the module:
 
 ```nix
 {
@@ -143,22 +195,32 @@ Batey provides a first-class module through `batey.nixosModules.default`. A mini
 }
 ```
 
-Apply the configuration with your normal NixOS workflow, for example:
+Apply the configuration with the normal NixOS workflow:
 
 ```sh
 sudo nixos-rebuild switch --flake /path/to/your-flake#server
 ```
 
-The module defaults `services.batey.package` to the exact package from the flake. `services.batey.projectRoots` is required and the service user must be able to read and write every listed root. The module creates a dedicated `batey` user and group by default, starts the service at the multi-user target, restarts it after failures, and places supervised agent processes in the same systemd control group.
+The module sets `services.batey.package` to the package from the Batey flake.
+`services.batey.projectRoots` is required.
+Give the service user read and write access to every listed root.
+The module creates a dedicated `batey` user and group by default.
+The service starts at the multi-user target and restarts after failures.
+Systemd places supervised agent processes in the same control group.
 
-The default service-owned locations are:
+The module creates these service-owned locations by default:
 
-- `/var/lib/batey/data` for the database, managed worktrees, Registry cache, and installed agents;
-- `/var/lib/batey/state` for Batey state and agent-auth flow working data;
-- `/var/lib/batey/config` for the configuration directory;
-- `/var/lib/batey` as the service user’s persistent `HOME`.
+- `/var/lib/batey/data` stores the database, managed worktrees, Registry cache, and installed
+  agents.
+- `/var/lib/batey/state` stores Batey state and agent-authentication flow data.
+- `/var/lib/batey/config` stores the configuration directory.
+- `/var/lib/batey` serves as the persistent `HOME` for the service user.
 
-The module creates and owns these Batey directories. It deliberately does not take ownership of project roots. Use `services.batey.dataDir`, `stateDir`, `configDir`, `logDir`, `worktreesDir`, or `database` when you need a different layout. See [Configuration](Configuration.md#nixos-module) for the complete option set, including declarative agents and secret environment files.
+The module creates and owns Batey directories.
+The module does not take ownership of project roots.
+Set `services.batey.dataDir`, `stateDir`, `configDir`, `logDir`, `worktreesDir`, or
+`database` to change the layout.
+See [Configuration](Configuration.md) for declarative agents and secret environment files.
 
 Check the service with:
 
@@ -169,6 +231,19 @@ journalctl -u batey -f
 
 ## Project directories and network exposure
 
-Every deployment needs at least one project-root boundary. Batey only accepts existing project paths inside those boundaries and rejects traversal and symlink escapes. For a standalone binary, repeat `--project-root` or set `BATEY_PROJECT_ROOTS`. For NixOS, use `services.batey.projectRoots`. For a container, mount the host directory at `/projects` and leave the image’s `--project-root /projects` default in place, or provide matching project-root flags yourself.
+Batey requires at least one project-root boundary.
+The service accepts only existing project paths inside those boundaries.
+Batey rejects traversal and symlink escapes.
 
-Keep the listener on `127.0.0.1:8765` for local use. If a reverse proxy is required, bind Batey only to the proxy’s private interface, terminate HTTPS at the proxy, enforce authentication there, and set `--public-origin https://batey.example.com` (or `BATEY_PUBLIC_ORIGIN`) to the external origin. The public origin must match the scheme, host, and port through which browsers reach Batey.
+Configure project roots with `--project-root` or `BATEY_PROJECT_ROOTS` for a standalone
+binary.
+Use `services.batey.projectRoots` with NixOS.
+For a container, mount host directories at `/projects` and keep the image default
+`--project-root /projects`.
+
+Keep the listener at `127.0.0.1:8765` for local use.
+For remote access, bind Batey to the proxy private interface.
+Terminate HTTPS at the proxy and enforce authentication there.
+Set `--public-origin https://batey.example.com` or `BATEY_PUBLIC_ORIGIN` to the external
+origin.
+The public origin must match the scheme, host, and port that browsers use to reach Batey.
