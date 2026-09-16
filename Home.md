@@ -1,6 +1,1 @@
-# Batey
-
-* Features
-* Installation
-* Configuration
-* Troubleshooting
+Welcome to the Batey Wiki.
