@@ -152,10 +152,10 @@ The `nix/load-local-image.sh` helper loads the archive and prepares local Compos
 
 Keep the wiki pages focused:
 
-- [Home](Home.md) provides the table of contents.
-- [Installation](Installation.md) covers deployment and persistence.
-- [Configuration](Configuration.md) provides the operator reference.
-- [Features](Features.md) describes completed user-facing behavior.
+- [Home](https://github.com/JuanDelPueblo/batey/wiki) provides the table of contents.
+- [Installation](https://github.com/JuanDelPueblo/batey/wiki/Installation) covers deployment and persistence.
+- [Configuration](https://github.com/JuanDelPueblo/batey/wiki/Configuration) provides the operator reference.
+- [Features](https://github.com/JuanDelPueblo/batey/wiki/Features) describes completed user-facing behavior.
 
 Keep one canonical explanation for each topic.
 Use exact names from the current source.

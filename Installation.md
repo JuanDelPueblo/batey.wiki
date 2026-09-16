@@ -15,7 +15,7 @@ Keep the Batey listener private to that proxy or to a trusted network.
 Binding to `0.0.0.0` or publishing a container port does not provide authentication.
 `--public-origin` tells Batey the external browser origin.
 The setting does not provide access control.
-See [Configuration](Configuration.md#server-and-project-roots) for networking settings.
+See [Configuration](https://github.com/JuanDelPueblo/batey/wiki/Configuration) for networking settings.
 
 ## Docker and Compose
 
@@ -220,7 +220,7 @@ The module creates and owns Batey directories.
 The module does not take ownership of project roots.
 Set `services.batey.dataDir`, `stateDir`, `configDir`, `logDir`, `worktreesDir`, or
 `database` to change the layout.
-See [Configuration](Configuration.md) for declarative agents and secret environment files.
+See [Configuration](https://github.com/JuanDelPueblo/batey/wiki/Configuration) for declarative agents and secret environment files.
 
 Check the service with:
 
